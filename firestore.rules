@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /noir-events/{eventId} {
+      // Public can read active events; authenticated users can read all
+      allow read: if resource.data.isActive == true || request.auth != null;
+      // Only authenticated users (admins) can create, update, delete events
+      allow create, update, delete: if request.auth != null;
+
+      match /registrations/{registrationId} {
+        // Anyone can create a registration with valid data
+        allow create: if request.resource.data.fullName is string
+                      && request.resource.data.phoneNumber is string
+                      && request.resource.data.phoneNumber.size() >= 10;
+        // Only authenticated users can read, update, or delete registrations
+        allow read, update, delete: if request.auth != null;
+      }
+    }
+  }
+}
